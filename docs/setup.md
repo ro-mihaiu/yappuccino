@@ -16,6 +16,10 @@ cp -an Pictures/Wallpapers/yappuccino-espresso-waves.png ~/Pictures/Wallpapers/
 
 In DMS **Settings → Theme & Colors**, choose **Custom** and select `~/.local/share/yappuccino/dms.json`. Open the wallpaper picker and select the espresso waves image from Pictures/Wallpapers.
 
+## Match the desktop transparency
+
+Kitty’s included palette uses 60% background opacity. In DMS settings, use 60% opacity for popups, floating windows, the top bar background and its widget backgrounds. To reproduce these values in `~/.config/DankMaterialShell/settings.json`, set `popupTransparency` and `floatingWindowTransparency` to `0.6`. Within the existing top bar entry in `barConfigs`, set `transparency` and `widgetTransparency` to `0.6`. Keep the rest of the entry, including its widgets and layout.
+
 ## Connect niri
 
 Back up your active configuration before editing it:

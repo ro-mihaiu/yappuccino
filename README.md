@@ -7,4 +7,3 @@ In DMS, select Custom under Theme & Colors and choose `~/.local/share/yappuccino
 With `~/.local/bin` on PATH, Mod+B opens DiskScope. It requires Python, GNU du and either PySide6 or PyGObject with GTK 4. Path buttons use Nautilus. The package breakdown uses Arch Linux’s local Pacman database.
 
 The repository tracks an explicit list of files. To publish additional files, review their contents and add their paths to .gitignore’s allowlist.
-# yappuccino

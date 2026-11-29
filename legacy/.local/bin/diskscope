@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+import tkinter as tk
+from tkinter import ttk
+from pathlib import Path
+import subprocess
+import shutil
+import threading
+
+HOME = Path.home()
+BG = "#211915"
+PANEL = "#342620"
+FG = "#f3e8d9"
+MUTED = "#a98e77"
+ACCENT = "#dbc4a8"
+GIB = 1024 ** 3
+
+APPS = {
+    "Steam": [".local/share/Steam"],
+    "GitHub Projects": ["github"],
+    "Documents": ["Documents"],
+    "Downloads": ["Downloads"],
+    "Spotify": [".cache/spotify", ".config/spotify"],
+    "Firefox": [".mozilla", ".cache/mozilla", ".config/mozilla"],
+    "Discord": [".config/discord", ".config/Vencord"],
+    "Lunar Client": [".lunarclient", ".config/lunarclient"],
+    "Minecraft": [".minecraft"],
+    "VS Code": [".vscode", ".config/Code"],
+    "Code OSS": [".vscode-oss", ".config/Code - OSS"],
+    "Cursor": [".config/Cursor", ".cursor"],
+    "Chromium": [".cache/chromium", ".config/chromium"],
+    "Codex": [".codex"],
+    "Copilot": [".copilot", ".cache/copilot", ".cache/github-copilot-sdk"],
+    "Kilo": [".local/share/kilo", ".config/kilo"],
+    "Playwright": [".cache/ms-playwright"],
+    "Node.js": [".npm", ".local/share/fnm"],
+    "Python / UV": [".cache/uv", ".local/share/uv", ".cache/pip"],
+    "AppImages": ["Applications", "Apps"],
+    "DankMaterialShell": [".config/DankMaterialShell", ".cache/DankMaterialShell", ".cache/dms"],
+    "ETS2 User Data": [".local/share/Euro Truck Simulator 2"],
+    "Yay Cache": [".cache/yay"],
+    "Trash": [".local/share/Trash"],
+    "Pictures": ["Pictures"],
+    "Videos": ["Videos"],
+    "Obsidian": [".config/obsidian", ".obsidian-copilot"],
+    "Blockbench": [".config/Blockbench", ".local/opt/blockbench"],
+}
+
+def disk_size(paths):
+    paths = [str(p) for p in paths if p.exists()]
+    if not paths:
+        return 0
+    result = subprocess.run(
+        ["du", "-sxB1", "--", *paths],
+        capture_output=True, text=True
+    )
+    return sum(
+        int(line.split("\t", 1)[0])
+        for line in result.stdout.splitlines()
+        if line.split("\t", 1)[0].isdigit()
+    )
+
+def format_size(size):
+    if size >= GIB:
+        return f"{size / GIB:.2f} GiB"
+    return f"{size / 1024**2:.1f} MiB"
+
+root = tk.Tk()
+root.title("DiskScope")
+root.geometry("420x580")
+root.minsize(360, 420)
+root.configure(bg=BG)
+
+style = ttk.Style()
+style.theme_use("clam")
+style.configure(
+    "Storage.Horizontal.TProgressbar",
+    background=ACCENT,
+    troughcolor="#594036",
+    borderwidth=0,
+    thickness=9,
+    lightcolor=ACCENT,
+    darkcolor=ACCENT
+)
+
+header = tk.Frame(root, bg=BG)
+header.pack(fill="x", padx=22, pady=18)
+
+tk.Label(
+    header, text="DiskScope",
+    font=("Sans", 24, "bold"),
+    bg=BG, fg=FG
+).pack(side="left")
+
+refresh_button = tk.Button(
+    header, text="Refresh", bg=PANEL,
+    fg=FG, relief="flat", padx=16, pady=7
+)
+refresh_button.pack(side="right")
+
+stats = tk.Label(
+    root, bg=PANEL, fg=FG,
+    font=("Sans", 12), pady=16
+)
+stats.pack(fill="x", padx=22)
+
+controls = tk.Frame(root, bg=BG)
+controls.pack(fill="x", padx=22, pady=15)
+
+search = tk.StringVar()
+entry = tk.Entry(
+    controls, textvariable=search,
+    bg=PANEL, fg=FG, insertbackground=FG,
+    relief="flat", font=("Sans", 12)
+)
+entry.pack(side="left", fill="x", expand=True, ipady=8)
+
+sort_mode = tk.StringVar(value="Largest first")
+sort_box = ttk.Combobox(
+    controls, textvariable=sort_mode,
+    values=["Largest first", "Smallest first", "Name"],
+    state="readonly", width=15
+)
+sort_box.pack(side="right", padx=(10, 0))
+
+status = tk.Label(
+    root, text="Scanning...", bg=BG, fg=MUTED
+)
+status.pack(anchor="w", padx=22, pady=(0, 8))
+
+container = tk.Frame(root, bg=BG)
+container.pack(fill="both", expand=True, padx=22, pady=(0, 20))
+
+canvas = tk.Canvas(
+    container, bg=PANEL, highlightthickness=0
+)
+scrollbar = ttk.Scrollbar(
+    container, orient="vertical", command=canvas.yview
+)
+canvas.configure(yscrollcommand=scrollbar.set)
+scrollbar.pack(side="right", fill="y")
+canvas.pack(side="left", fill="both", expand=True)
+
+rows = tk.Frame(canvas, bg=PANEL)
+window = canvas.create_window((0, 0), window=rows, anchor="nw")
+
+rows.bind(
+    "<Configure>",
+    lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+)
+canvas.bind(
+    "<Configure>",
+    lambda e: canvas.itemconfigure(window, width=e.width)
+)
+root.bind_all("<Button-4>", lambda e: canvas.yview_scroll(-3, "units"))
+root.bind_all("<Button-5>", lambda e: canvas.yview_scroll(3, "units"))
+
+data = []
+
+def render(*args):
+    for widget in rows.winfo_children():
+        widget.destroy()
+
+    query = search.get().lower()
+    items = [(n, s) for n, s in data if query in n.lower()]
+
+    if sort_mode.get() == "Name":
+        items.sort(key=lambda x: x[0].lower())
+    else:
+        items.sort(
+            key=lambda x: x[1],
+            reverse=sort_mode.get() == "Largest first"
+        )
+
+    for name, size in items:
+        row = tk.Frame(rows, bg=PANEL)
+        row.pack(fill="x", padx=18, pady=10)
+
+        tk.Label(
+            row, text=name, bg=PANEL, fg=FG,
+            font=("Sans", 11)
+        ).pack(side="top", anchor="w")
+
+        tk.Label(
+            row, text=format_size(size),
+            bg=PANEL, fg=FG,
+            font=("Sans", 11, "bold")
+        ).pack(anchor="e")
+
+        ttk.Progressbar(
+            row,
+            style="Storage.Horizontal.TProgressbar",
+            maximum=100,
+            value=min(size / GIB, 100)
+        ).pack(fill="x", pady=(4, 0))
+
+    status.config(
+        text=f"{len(items)} entries  |  Bar maximum: 100 GiB"
+    )
+
+def finish(result):
+    global data
+    data = result
+
+    parts = []
+    for label, path in [("Root", "/"), ("Home", HOME)]:
+        usage = shutil.disk_usage(path)
+        parts.append(
+            f"{label}: {usage.used/GIB:.1f} / "
+            f"{usage.total/GIB:.1f} GiB"
+        )
+
+    stats.config(text="     |     ".join(parts))
+    refresh_button.config(state="normal")
+    render()
+
+def scan():
+    refresh_button.config(state="disabled")
+    status.config(text="Scanning filesystem...")
+
+    def worker():
+        result = []
+        known = set()
+
+        for name, paths in APPS.items():
+            absolute = [HOME / p for p in paths]
+            known.update(absolute)
+            size = disk_size(absolute)
+            if size:
+                result.append((name, size))
+
+        for base in [
+            HOME / ".cache",
+            HOME / ".config",
+            HOME / ".local/share"
+        ]:
+            if not base.exists():
+                continue
+            for path in base.iterdir():
+                if path in known or path.is_symlink():
+                    continue
+                size = disk_size([path])
+                if size >= 50 * 1024**2:
+                    result.append(
+                        (f"{path.name} ({base.name})", size)
+                    )
+
+        root.after(0, lambda: finish(result))
+
+    threading.Thread(target=worker, daemon=True).start()
+
+refresh_button.config(command=scan)
+search.trace_add("write", render)
+sort_box.bind("<<ComboboxSelected>>", render)
+
+scan()
+root.mainloop()

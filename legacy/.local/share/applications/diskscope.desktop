@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=DiskScope
+Comment=Application storage analyzer
+Exec=diskscope
+Icon=drive-harddisk
+Terminal=false
+Type=Application
+Categories=System;Utility;
+StartupNotify=true

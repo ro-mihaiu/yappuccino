@@ -11,3 +11,9 @@ Mod+L opens KeyGlow for ASUS keyboard lighting, including editable gradient cycl
 The repository tracks an explicit list of files. To publish additional files, review their contents and add their paths to .gitignore’s allowlist.
 
 The [legacy profile](legacy/README.md) contains the pre-Yappuccino pink desktop.
+
+## Guides
+
+- [Set up Yappuccino](docs/setup.md)
+- [Desktop shortcuts and utilities](docs/desktop.md)
+- [Troubleshooting](docs/troubleshooting.md)

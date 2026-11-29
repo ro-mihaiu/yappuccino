@@ -51,3 +51,6 @@
 !/legacy/README.md
 !/.local/bin/keyglow
 !/.local/bin/profile-links
+!/docs/setup.md
+!/docs/desktop.md
+!/docs/troubleshooting.md

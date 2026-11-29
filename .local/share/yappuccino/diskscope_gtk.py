@@ -29,6 +29,7 @@ class Popup(Gtk.ApplicationWindow):
         header.append(Gtk.Image.new_from_icon_name('drive-harddisk-symbolic'))
         title = Gtk.Label(label='DiskScope', xalign=0, hexpand=True)
         title.add_css_class('title')
+        handle.set_cursor_from_name('grab')
         handle.set_child(title)
         handle.set_hexpand(True)
         header.append(handle)

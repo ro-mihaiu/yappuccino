@@ -1,5 +1,5 @@
 layout {
-    background-color "#14100E"
+    background-color "transparent"
 
     focus-ring {
         active-color   "#DBC4A8"

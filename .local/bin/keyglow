@@ -1,0 +1,255 @@
+#!/usr/bin/python
+import subprocess
+import threading
+import time
+import os
+from pathlib import Path
+
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
+from gi.repository import Gdk, GLib, Gtk
+
+NODE = Path('/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode')
+PRESETS = {
+    'Green–red': ['#4F9D69', '#DBC4A8', '#B84A42'],
+    'Yappuccino': ['#211916', '#594036', '#785340', '#594036'],
+    'Easter': ['#B6D7C2', '#F3D5DC', '#D7C5E8', '#F1E4B2'],
+    'Summer': ['#F4A261', '#F2D16B', '#4D9E91', '#5079A8'],
+    'Forest': ['#172A22', '#315C45', '#78A66A', '#D0BC83'],
+    'Quartz': ['#443D54', '#8B789D', '#C8B6D9', '#E5DCEB'],
+}
+EFFECTS = ['Solid', 'Fade in and out', 'RGB cycle', 'Gradient cycle']
+EFFECT_IDS = [0, 1, 2]
+
+# The fixed writer opens the ASUS attribute for each frame. EOF ends the
+# privileged process. Frame data is never interpreted as shell commands.
+WRITER = """while IFS= read -r frame; do
+    printf '%s\n' "$frame" > /sys/class/leds/asus::kbd_backlight/kbd_rgb_mode || exit 1
+    echo ok
+done"""
+
+def gradient_frame(stops, position):
+    index = int(position)
+    fraction = position - index
+    left = stops[index % len(stops)]
+    right = stops[(index + 1) % len(stops)]
+    return tuple(round(a + (b-a)*fraction) for a,b in zip(left,right))
+
+def activate(app):
+    if app.get_windows():
+        app.get_windows()[0].present()
+        return
+
+    win = Gtk.ApplicationWindow(application=app, title='Keyboard lighting', default_width=380, default_height=600)
+    win.set_resizable(False)
+    css = Gtk.CssProvider()
+    css.load_from_data(b'''
+      window { background:#211916; color:#F3E8D9; }
+      .panel { background:#211916; }
+      .heading { font-size:20px; font-weight:700; color:#F3E8D9; }
+      .subtle { color:#A68B75; font-size:12px; }
+      .field, dropdown button, button { background:#342620; background-image:none; color:#F3E8D9; border:1px solid #594036; border-radius:10px; box-shadow:none; padding:8px; }
+      button:hover { background:#443128; }
+      button:checked { background:#594036; border-color:#DCC5AA; }
+      .apply { background:#DCC5AA; color:#211916; font-weight:700; border-radius:12px; padding:11px; }
+      .apply:hover { background:#F3E8D9; color:#211916; }
+      .preview { min-height:32px; border:1px solid #594036; border-radius:10px; }
+      .stop { padding:3px; }
+      .stop button { min-width:38px; min-height:38px; padding:0; border-radius:10px; }
+      popover, popover contents, popover listview, popover row, listview, row, menu, .view, entry, textview, spinbutton { background:#342620; color:#F3E8D9; }
+      entry { border:1px solid #594036; border-radius:9px; padding:8px; }
+      checkbutton, checkbutton label { color:#F3E8D9; }
+      separator { background:#594036; }
+    ''')
+    Gtk.StyleContext.add_provider_for_display(win.get_display(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    outer.add_css_class('panel')
+    win.set_child(outer)
+    scroll = Gtk.ScrolledWindow(vexpand=True)
+    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    outer.append(scroll)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=11)
+    for edge in ('top','bottom','start','end'):
+        getattr(box,'set_margin_'+edge)(18)
+    scroll.set_child(box)
+
+    heading = Gtk.Label(label='Keyboard lighting', xalign=0)
+    heading.add_css_class('heading')
+    handle = Gtk.WindowHandle()
+    handle.set_child(heading)
+    handle.set_cursor_from_name('grab')
+    box.append(handle)
+    box.append(Gtk.Label(label='PALETTE', xalign=0, css_classes=['subtle']))
+    presets = Gtk.DropDown.new_from_strings(list(PRESETS))
+    presets.add_css_class('field')
+    box.append(presets)
+
+    preview = Gtk.DrawingArea()
+    preview.set_content_height(34)
+    preview.add_css_class('preview')
+    box.append(preview)
+
+    stops = Gtk.FlowBox()
+    stops.set_selection_mode(Gtk.SelectionMode.NONE)
+    stops.set_max_children_per_line(7)
+    stops.set_min_children_per_line(7)
+    box.append(stops)
+    colors = []
+    def update_preview():
+        preview.queue_draw()
+        while child := stops.get_first_child():
+            stops.remove(child)
+        for index, hexcolor in enumerate(colors):
+            cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            cell.add_css_class('stop')
+            button = Gtk.Button()
+            button.set_tooltip_text(f'Color stop {index+1}: {hexcolor}')
+            button.add_css_class('swatch')
+            button.set_css_classes(['swatch'])
+            button.set_size_request(38,38)
+            button.set_label('×')
+            swatch_css=Gtk.CssProvider()
+            swatch_css.load_from_data(
+                f'button.swatch {{ background:{hexcolor}; color:#211916; border:1px solid #A68B75; }}'.encode()
+            )
+            button.get_style_context().add_provider(
+                swatch_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1
+            )
+            button.connect('clicked', lambda _, i=index: edit_color(i))
+            cell.append(button)
+            stops.insert(cell,-1)
+        add=Gtk.Button(label='+')
+        add.set_tooltip_text('Add a color stop, up to seven')
+        add.set_sensitive(len(colors)<7)
+        add.connect('clicked',add_color)
+        stops.insert(add,-1)
+
+    def paint(area,cr,width,height):
+        import cairo
+        colors_now=colors or ['#DBC4A8']
+        pat=cairo.LinearGradient(0,0,width,0)
+        for index,value in enumerate(colors_now):
+            rgba=Gdk.RGBA();rgba.parse(value)
+            pat.add_color_stop_rgba(index/max(1,len(colors_now)-1),rgba.red,rgba.green,rgba.blue,1)
+        cr.set_source(pat);cr.rectangle(0,0,width,height);cr.fill()
+
+    preview.set_draw_func(paint)
+    def choose_color(initial,callback):
+        dialog=Gtk.ColorChooserDialog(title='Choose gradient color',parent=win)
+        rgba=Gdk.RGBA();rgba.parse(initial)
+        dialog.set_rgba(rgba)
+        dialog.connect('response',lambda d,response:(callback(d.get_rgba().to_string()) if response==Gtk.ResponseType.OK else None,d.destroy()))
+        dialog.present()
+    def edit_color(index):
+        choose_color(colors[index],lambda value:(colors.__setitem__(index,value),update_preview()))
+    def add_color(_):
+        if len(colors)<7:
+            choose_color('#A68B75',lambda value:(colors.append(value),update_preview()))
+    def palette_changed(*_):
+        name = list(PRESETS)[presets.get_selected()]
+        colors[:] = PRESETS[name]
+        if name == 'Yappuccino':
+            effects.set_selected(3)
+            status.set_text('Gradient cycle blends all swatches across the whole keyboard.')
+        update_preview()
+    presets.connect('notify::selected',palette_changed)
+    box.append(Gtk.Label(label='STYLE', xalign=0, css_classes=['subtle']))
+    effects=Gtk.DropDown.new_from_strings(EFFECTS)
+    effects.add_css_class('field')
+    box.append(effects)
+    speed=Gtk.DropDown.new_from_strings(['Slow','Medium','Fast'])
+    speed.add_css_class('field')
+    box.append(speed)
+    remember = Gtk.CheckButton(label='Save effect to keyboard firmware')
+    box.append(remember)
+    status=Gtk.Label(label='Choose a palette, then edit or add up to seven stops.',wrap=True,xalign=0)
+    status.add_css_class('subtle')
+    box.append(status)
+    apply=Gtk.Button(label='Apply to keyboard')
+    apply.add_css_class('apply')
+    box.append(apply)
+
+    stop = threading.Event()
+    worker = None
+    generation = 0
+
+    def update_status(version, message):
+        if version == generation:
+            status.set_text(message)
+            apply.set_sensitive(True)
+        return False
+
+    def apply_color(_):
+        nonlocal stop, worker, generation
+        generation += 1
+        version = generation
+        stop.set()
+        previous = worker
+        cancel = threading.Event()
+        stop = cancel
+        palette = []
+        for color in colors:
+            rgba = Gdk.RGBA()
+            rgba.parse(color)
+            palette.append(tuple(round(v*255) for v in (rgba.red, rgba.green, rgba.blue)))
+        style = effects.get_selected()
+        rate = speed.get_selected()
+        save = int(remember.get_active() and style != 3)
+        apply.set_sensitive(False)
+        status.set_text('Waiting for keyboard access…')
+
+        def write():
+            if previous:
+                previous.join()
+            command = ['/usr/bin/sh', '-c', WRITER]
+            if not os.access(NODE, os.W_OK):
+                command.insert(0, '/usr/bin/pkexec')
+            try:
+                with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True) as writer:
+                    try:
+                        started = None
+                        while not cancel.is_set():
+                            position = 0 if started is None else (time.monotonic()-started)/(3,1.6,0.8)[rate]
+                            rgb = gradient_frame(palette, position) if style == 3 else palette[0]
+                            mode = 0 if style == 3 else EFFECT_IDS[style]
+                            writer.stdin.write(' '.join(map(str,[save,mode,*rgb,rate]))+'\n')
+                            writer.stdin.flush()
+                            if writer.stdout.readline().strip() != 'ok':
+                                raise OSError(writer.stderr.read().strip() or 'Lighting write was declined.')
+                            if started is None:
+                                started = time.monotonic()
+                                message = 'Gradient cycling · close to keep it running' if style == 3 else 'Lighting command sent.'
+                                GLib.idle_add(update_status, version, message)
+                            if style != 3 or cancel.wait(0.15):
+                                break
+                    finally:
+                        writer.stdin.close()
+            except OSError as exc:
+                GLib.idle_add(update_status, version, str(exc))
+        worker = threading.Thread(target=write, daemon=True)
+        worker.start()
+
+    def on_close(window):
+        if worker and worker.is_alive():
+            window.hide()
+            return True
+        return False
+
+    win.connect('close-request', on_close)
+    effects.connect('notify::selected', lambda *_: remember.set_sensitive(effects.get_selected()!=3))
+    apply.connect('clicked',apply_color)
+    keys=Gtk.EventControllerKey()
+    def key(_,keyval,*args):
+        if keyval==Gdk.KEY_Escape: win.close();return True
+        return False
+    keys.connect('key-pressed',key);win.add_controller(keys)
+    presets.set_selected(1)
+    win.present()
+
+if __name__=='__main__':
+    app=Gtk.Application(application_id='local.yappuccino.KeyGlow')
+    app.connect('activate',activate)
+    app.run(None)

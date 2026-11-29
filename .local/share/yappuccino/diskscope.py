@@ -47,7 +47,13 @@ class Window(QWidget):
         icon=QLabel()
         icon.setPixmap(QIcon.fromTheme('drive-harddisk').pixmap(18,18))
         row.addWidget(icon)
-        row.addWidget(QLabel('<b>DiskScope</b>'),1)
+        title = QLabel('<b>DiskScope</b>')
+        title.setCursor(Qt.CursorShape.OpenHandCursor)
+        def drag_title(event):
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.windowHandle().startSystemMove()
+        title.mousePressEvent = drag_title
+        row.addWidget(title,1)
         self.refresh=QPushButton('↻')
         close=QPushButton('×')
         for button,label in [(self.refresh,'Refresh'),(close,'Close')]:

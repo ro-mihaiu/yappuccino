@@ -1,0 +1,43 @@
+#!/usr/bin/python
+import gi
+gi.require_version('Gtk','4.0')
+from gi.repository import Gtk, Gdk
+LINKS = [
+    ('GitHub','ro-mihaiu','https://github.com/ro-mihaiu'),
+    ('Discord','ro_mihaiu','https://discord.ro-mihaiu.xyz'),
+    ('Instagram','ro_mihaiu','https://www.instagram.com/ro_mihaiu/'),
+    ('YouTube','ro_mihaiu','https://www.youtube.com/@ro_mihaiu'),
+    ('Portfolio','ro-mihaiu.xyz','https://ro-mihaiu.xyz'),
+    ('Email','dev@ro-mihaiu.xyz','mailto:dev@ro-mihaiu.xyz'),
+]
+def activate(app):
+    if app.get_active_window():
+        app.get_active_window().close()
+        return
+    win=Gtk.ApplicationWindow(application=app,title='Profile links',default_width=340)
+    css=Gtk.CssProvider()
+    css.load_from_data(b'window {background:#211915;color:#f3e8d9} button {background:#342620;color:#dbc4a8;border:1px solid #594036;border-radius:10px;padding:9px} button:hover {background:#594036} .heading {font-size:20px;font-weight:bold}')
+    Gtk.StyleContext.add_provider_for_display(win.get_display(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6)
+    for edge in ('top','bottom','start','end'):
+        getattr(box,'set_margin_'+edge)(14)
+    win.set_child(box)
+    heading = Gtk.Label(label='ro_mihaiu',xalign=0,css_classes=['heading'])
+    handle = Gtk.WindowHandle()
+    handle.set_child(heading)
+    handle.set_cursor_from_name('grab')
+    box.append(handle)
+    for service,account,url in LINKS:
+        button=Gtk.LinkButton(uri=url)
+        row=Gtk.Box(spacing=12)
+        row.append(Gtk.Label(label=service,xalign=0,hexpand=True))
+        row.append(Gtk.Label(label=account))
+        button.set_child(row)
+        box.append(button)
+    keys=Gtk.EventControllerKey()
+    keys.connect('key-pressed',lambda _,k,*args:(win.close() or True) if k==Gdk.KEY_Escape else False)
+    win.add_controller(keys)
+    win.present()
+app=Gtk.Application(application_id='local.yappuccino.ProfileLinks')
+app.connect('activate',activate)
+app.run(None)

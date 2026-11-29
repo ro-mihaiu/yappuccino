@@ -49,3 +49,5 @@
 !/legacy/.local/bin/diskscope
 !/legacy/.local/share/applications/diskscope.desktop
 !/legacy/README.md
+!/.local/bin/keyglow
+!/.local/bin/profile-links

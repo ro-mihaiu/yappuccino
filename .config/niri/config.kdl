@@ -301,5 +301,21 @@ include optional=true "dms/outputs.kdl"
 include optional=true "dms/cursor.kdl"
 
 binds {
-    Mod+B hotkey-overlay-title="DiskScope" { spawn "diskscope"; }
+    Mod+D hotkey-overlay-title="DiskScope" { spawn "diskscope"; }
+    Mod+P hotkey-overlay-title="Profile links" { spawn "profile-links"; }
+    Mod+L hotkey-overlay-title="Keyboard lighting" { spawn "keyglow"; }
+}
+window-rule {
+    match app-id="^local[.]yappuccino[.]KeyGlow$"
+    open-floating true
+}
+window-rule {
+    match app-id="^local[.]yappuccino[.]ProfileLinks$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="^local[.]yappuccino[.](KeyGlow|ProfileLinks|DiskScope)$"
+    match app-id="^diskscope$"
+    default-floating-position x=24 y=24 relative-to="top-right"
 }

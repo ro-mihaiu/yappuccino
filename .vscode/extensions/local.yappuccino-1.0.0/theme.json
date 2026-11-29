@@ -1,0 +1,48 @@
+{
+  "type": "dark",
+  "colors": {
+    "editor.background": "#211915",
+    "editor.foreground": "#F3E8D9",
+    "sideBar.background": "#342620",
+    "activityBar.background": "#14100E",
+    "terminal.background": "#211915",
+    "tab.activeBackground": "#211915",
+    "tab.inactiveBackground": "#342620",
+    "statusBar.background": "#594036",
+    "quickInput.background": "#342620",
+    "focusBorder": "#DBC4A8",
+    "list.activeSelectionBackground": "#594036"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#A98E77"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#DBC4A8"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#D8B787"
+      }
+    },
+    {
+      "scope": "constant.numeric",
+      "settings": {
+        "foreground": "#D8A78F"
+      }
+    },
+    {
+      "scope": "entity.name.function",
+      "settings": {
+        "foreground": "#F3E8D9"
+      }
+    }
+  ]
+}

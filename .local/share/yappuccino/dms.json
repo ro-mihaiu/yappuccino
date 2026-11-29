@@ -1,0 +1,22 @@
+{
+  "name": "Yappuccino",
+  "primary": "#DBC4A8",
+  "primaryText": "#14100E",
+  "primaryContainer": "#594036",
+  "secondary": "#A98E77",
+  "surface": "#211915",
+  "surfaceText": "#F3E8D9",
+  "surfaceVariant": "#342620",
+  "surfaceVariantText": "#DBC4A8",
+  "surfaceTint": "#DBC4A8",
+  "background": "#14100E",
+  "backgroundText": "#F3E8D9",
+  "outline": "#A98E77",
+  "surfaceContainer": "#342620",
+  "surfaceContainerHigh": "#594036",
+  "surfaceContainerHighest": "#594036",
+  "error": "#F3E8D9",
+  "warning": "#DBC4A8",
+  "info": "#A98E77",
+  "matugen_type": "scheme-neutral"
+}

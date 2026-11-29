@@ -1,0 +1,68 @@
+window.diskscope { background:transparent; color:#F3E8D9; font-size:14px; }
+.panel { background:#211916; border:1px solid #594036; border-radius:20px; padding:16px; }
+.title { font-size:18px; font-weight:600; }
+.tool, .rowbutton, .footer button { background:transparent; background-image:none; border:0; box-shadow:none; padding:0; min-width:0; min-height:0; color:#DCC5AA; }
+.tool { min-width:20px; min-height:26px; }
+.tool:hover, .rowbutton:hover, .footer button:hover { background:#342620; }
+.summary { background:#594036; border-radius:16px; padding:12px; min-height:88px; color:#DCC5AA; font-size:12px; }
+.percent { margin-top:8px; font-size:24px; font-weight:600; color:#F3E8D9; }
+searchentry { background:#342620; border:0; box-shadow:none; border-radius:16px; min-height:42px; padding:0 10px; color:#F3E8D9; }
+.storage { padding:7px 0; }
+.rowbutton { color:#F3E8D9; min-height:24px; }
+.rowbutton image, .rowbutton label:last-child { color:#DCC5AA; }
+progressbar trough, progressbar progress { min-height:6px; border:0; border-radius:5px; }
+progressbar trough { background:#594036; }
+progressbar progress { background:#DCC5AA; }
+separator { background:#594036; min-height:1px; }
+.footer button { margin-top:9px; min-height:36px; font-size:12px; color:#A68B75; }
+
+.tool { min-width:32px; min-height:32px; border-radius:9px; }
+.rowbutton { padding:4px 2px; border-radius:6px; }
+.rowbutton:checked { background:#211916; color:#F3E8D9; }
+.rowbutton:focus-visible, .tool:focus-visible, .path:focus-visible { outline:1px solid #DCC5AA; }
+.storage { padding:3px 0; }
+progressbar progress { background-image:linear-gradient(to right,#A68B75,#DCC5AA); }
+.breakdown { background:#594036; border-radius:9px; padding:4px; }
+.path, dropdown button, popover contents, popover listview, popover row, checkbutton check {
+  background:#594036; color:#F3E8D9; border-color:#A68B75; box-shadow:none;
+}
+.path { border:0; border-radius:6px; padding:6px; }
+.path:hover, popover row:selected, checkbutton check:checked { background:#211916; color:#DCC5AA; }
+searchentry text, searchentry image, .panel label { color:inherit; }
+selection { background:#DCC5AA; color:#211916; }
+scrollbar, scrollbar trough { background:#211916; }
+scrollbar slider { background:#A68B75; }
+tooltip, tooltip.background { background:#594036; color:#F3E8D9; }
+.panel { padding:14px 16px 8px; }
+.title { letter-spacing:0.2px; }
+.summary { background-image:linear-gradient(140deg,#594036, #443128); padding:12px 14px; }
+.percent { font-size:27px; font-weight:700; font-feature-settings:"tnum"; }
+.rowbutton { padding:6px 5px; }
+.rowbutton:hover, .rowbutton:checked { background:#30241e; }
+.rowbutton .amount { color:#DCC5AA; font-feature-settings:"tnum"; }
+.disclosure { color:#A68B75; }
+progressbar trough, progressbar progress { min-height:4px; }
+.breakdown { margin:0 4px 5px; padding:5px; background:#362822; }
+.path { background:#362822; font-size:12px; }
+.footer button { margin-top:3px; }
+
+/* SearchEntry can use the entry CSS node depending on the GTK version. */
+window.diskscope .storage-search,
+window.diskscope .storage-search:focus-within {
+  background: #342620;
+  color: #F3E8D9;
+  border: 1px solid #594036;
+  border-radius: 14px;
+  box-shadow: none;
+  min-height: 40px;
+  padding: 0 10px;
+}
+window.diskscope .storage-search:focus-within { border-color: #A68B75; }
+window.diskscope .storage-search text,
+window.diskscope .storage-search entry {
+  background: transparent;
+  color: #F3E8D9;
+  box-shadow: none;
+}
+window.diskscope .storage-search placeholder,
+window.diskscope .storage-search image { color: #DCC5AA; }

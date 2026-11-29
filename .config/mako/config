@@ -1,0 +1,13 @@
+font=Sans 11
+background-color=#211915
+text-color=#F3E8D9
+border-color=#594036
+border-size=2
+border-radius=8
+padding=12
+margin=12
+width=350
+height=120
+default-timeout=5000
+ignore-timeout=0
+max-visible=5

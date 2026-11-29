@@ -1,0 +1,47 @@
+layout {
+    background-color "#14100E"
+
+    focus-ring {
+        active-color   "#DBC4A8"
+        inactive-color "#594036"
+        urgent-color   "#F3E8D9"
+    }
+
+    border {
+        active-color   "#DBC4A8"
+        inactive-color "#594036"
+        urgent-color   "#F3E8D9"
+    }
+
+    shadow {
+        color "#00000070"
+    }
+
+    tab-indicator {
+        active-color   "#DBC4A8"
+        inactive-color "#594036"
+        urgent-color   "#F3E8D9"
+    }
+
+    insert-hint {
+        color "#DBC4A880"
+    }
+}
+
+recent-windows {
+    highlight {
+        active-color   "#342620"
+        urgent-color   "#F3E8D9"
+    }
+}
+
+overview {
+ backdrop-color "#14100E"
+}
+window-rule {
+ match app-id="^diskscope$"
+ match app-id="^local[.]yappuccino[.]DiskScope$"
+ match title="^DiskScope$"
+ open-floating true
+ open-maximized false
+}
